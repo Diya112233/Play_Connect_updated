@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Player Dashboard — PlayConnect</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --primary: #16a34a;
+            --primary-dark: #15803d;
+            --primary-light: #22c55e;
+            --bg: #f8fafc;
+            --bg-card: #ffffff;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --accent: #3b82f6;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #16a34a;
+            --radius: 12px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+            --shadow-lg: 0 4px 24px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── Sidebar ── */
+        .layout { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+            color: #fff;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            z-index: 100;
+            transition: transform .3s ease;
+        }
+
+        .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 24px; border-bottom: 1px solid rgba(255,255,255,.1); margin-bottom: 16px; }
+        .sidebar-brand svg { width: 28px; height: 28px; color: var(--primary-light); }
+        .sidebar-brand span { font-size: 1.25rem; font-weight: 800; background: linear-gradient(135deg, #22c55e, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .sidebar-nav { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 12px; border-radius: 8px;
+            color: #94a3b8; font-size: .9rem; font-weight: 500;
+            cursor: pointer; transition: all .2s;
+            text-decoration: none;
+        }
+        .nav-item:hover, .nav-item.active { background: rgba(255,255,255,.08); color: #fff; }
+        .nav-item.active { background: rgba(34,197,94,.15); color: var(--primary-light); }
+        .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+        .sidebar-footer { padding-top: 16px; border-top: 1px solid rgba(255,255,255,.1); }
+
+        .user-card { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; }
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; flex-shrink: 0; }
+        .user-info { flex: 1; min-width: 0; }
+        .user-info .name { font-size: .85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-info .role { font-size: .72rem; color: #64748b; }
+
+        /* ── Main ── */
+        .main { flex: 1; margin-left: 260px; }
+
+        .topbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 50;
+        }
+        .topbar h1 { font-size: 1.35rem; font-weight: 700; }
+        .topbar-actions { display: flex; align-items: center; gap: 12px; }
+
+        .hamburger { display: none; background: none; border: none; cursor: pointer; color: var(--text); }
+        .hamburger svg { width: 24px; height: 24px; }
+
+        .content { padding: 28px 32px; }
+
+        /* ── Cards ── */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 28px; }
+
+        .stat-card {
+            background: var(--bg-card); border-radius: var(--radius); padding: 20px 24px;
+            box-shadow: var(--shadow); border: 1px solid var(--border);
+            display: flex; align-items: flex-start; gap: 16px;
+            transition: transform .2s, box-shadow .2s;
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+
+        .stat-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .stat-icon svg { width: 22px; height: 22px; }
+        .stat-icon.green { background: #dcfce7; color: var(--primary); }
+        .stat-icon.blue { background: #dbeafe; color: var(--accent); }
+        .stat-icon.amber { background: #fef3c7; color: var(--warning); }
+        .stat-icon.red { background: #fee2e2; color: var(--danger); }
+
+        .stat-info h3 { font-size: .8rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+        .stat-info .value { font-size: 1.75rem; font-weight: 800; margin-top: 2px; }
+
+        /* ── Sections ── */
+        .section-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 28px; }
+
+        .card {
+            background: var(--bg-card); border-radius: var(--radius); box-shadow: var(--shadow);
+            border: 1px solid var(--border); overflow: hidden;
+        }
+        .card-header { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .card-header h2 { font-size: 1.05rem; font-weight: 700; }
+        .card-body { padding: 20px 24px; }
+
+        /* ── Event list ── */
+        .event-list { display: flex; flex-direction: column; gap: 14px; }
+
+        .event-item {
+            display: flex; align-items: center; gap: 16px; padding: 14px 16px;
+            border-radius: 10px; border: 1px solid var(--border);
+            transition: all .2s; cursor: pointer;
+        }
+        .event-item:hover { border-color: var(--primary); background: #f0fdf4; }
+
+        .event-date-box {
+            width: 52px; height: 52px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .event-date-box .day { font-size: 1.2rem; font-weight: 800; line-height: 1; }
+        .event-date-box .month { font-size: .65rem; text-transform: uppercase; font-weight: 600; }
+
+        .event-details { flex: 1; min-width: 0; }
+        .event-details h4 { font-size: .95rem; font-weight: 600; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .event-details p { font-size: .8rem; color: var(--text-muted); }
+
+        .event-badge {
+            display: inline-block; padding: 4px 10px; border-radius: 20px;
+            font-size: .7rem; font-weight: 600; white-space: nowrap;
+        }
+        .badge-upcoming { background: #dcfce7; color: #15803d; }
+        .badge-registered { background: #dbeafe; color: #1d4ed8; }
+        .badge-completed { background: #f1f5f9; color: #64748b; }
+
+        /* ── Profile card ── */
+        .profile-summary { text-align: center; padding: 28px 20px; }
+        .profile-avatar {
+            width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 14px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.8rem; font-weight: 800; color: #fff;
+        }
+        .profile-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        .profile-summary h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+        .profile-summary .email { font-size: .82rem; color: var(--text-muted); margin-bottom: 16px; }
+        .profile-stats { display: flex; justify-content: center; gap: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+        .profile-stat { text-align: center; }
+        .profile-stat .num { font-size: 1.2rem; font-weight: 800; color: var(--primary); }
+        .profile-stat .label { font-size: .7rem; color: var(--text-muted); text-transform: uppercase; }
+
+        /* ── Quick Actions ── */
+        .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .action-btn {
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            padding: 18px 12px; border-radius: 10px; border: 1px solid var(--border);
+            background: var(--bg-card); cursor: pointer; transition: all .2s;
+            text-decoration: none; color: var(--text); font-size: .82rem; font-weight: 600;
+        }
+        .action-btn:hover { border-color: var(--primary); background: #f0fdf4; transform: translateY(-2px); }
+        .action-btn svg { width: 24px; height: 24px; color: var(--primary); }
+
+        /* ── Buttons ── */
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 18px; border-radius: 8px; font-size: .85rem; font-weight: 600;
+            border: none; cursor: pointer; transition: all .2s;
+            text-decoration: none;
+        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+        .btn-danger:hover { background: #fef2f2; }
+        .btn-sm { padding: 5px 12px; font-size: .78rem; }
+
+        /* ── Modal ── */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5);
+            z-index: 1000; align-items: center; justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--bg-card); border-radius: var(--radius); padding: 28px 32px;
+            width: 90%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+            box-shadow: var(--shadow-lg); position: relative;
+        }
+        .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 1.2rem; }
+        .modal h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 20px; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: .82rem; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px;
+            font-size: .9rem; font-family: inherit; background: var(--bg);
+            transition: border-color .2s;
+        }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22,163,74,.12);
+        }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        /* ── Registrations table ── */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 10px 14px; font-size: .78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; border-bottom: 2px solid var(--border); }
+        td { padding: 12px 14px; font-size: .88rem; border-bottom: 1px solid var(--border); }
+        tr:hover td { background: #f8fafc; }
+
+        /* ── Toast ── */
+        .toast {
+            position: fixed; bottom: 24px; right: 24px; z-index: 2000;
+            padding: 14px 22px; border-radius: 10px; color: #fff; font-size: .9rem; font-weight: 600;
+            display: none; box-shadow: var(--shadow-lg);
+            animation: slideUp .3s ease;
+        }
+        .toast.show { display: block; }
+        .toast.success { background: var(--primary); }
+        .toast.error { background: var(--danger); }
+
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* ── Responsive ── */
+        @media (max-width: 1024px) {
+            .section-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main { margin-left: 0; }
+            .hamburger { display: block; }
+            .topbar { padding: 14px 20px; }
+            .content { padding: 20px; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 99; }
+            .sidebar-overlay.open { display: block; }
+            .filter-grid { grid-template-columns: 1fr 1fr !important; }
+        }
+        @media (max-width: 480px) {
+            .filter-grid { grid-template-columns: 1fr !important; }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            .quick-actions { grid-template-columns: 1fr; }
+        }
+
+        /* ── Empty state ── */
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+        .empty-state svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: .4; }
+        .empty-state p { font-size: .9rem; }
+
+        /* ── Loading ── */
+        .spinner { width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .6s linear infinite; margin: 20px auto; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Tab nav ── */
+        .tab-nav { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+        .tab-btn {
+            padding: 10px 18px; font-size: .88rem; font-weight: 600; color: var(--text-muted);
+            background: none; border: none; cursor: pointer; border-bottom: 2px solid transparent;
+            margin-bottom: -2px; transition: all .2s;
+        }
+        .tab-btn:hover { color: var(--text); }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar Overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>PlayConnect</span>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a class="nav-item active" onclick="switchTab('dashboard')" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Dashboard
+        </a>
+        <a class="nav-item" onclick="switchTab('events')" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Browse Events
+        </a>
+        <a class="nav-item" onclick="switchTab('registrations')" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            My Registrations
+        </a>
+        <a class="nav-item" onclick="switchTab('profile')" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            My Profile
+        </a>
+        <a class="nav-item" onclick="switchTab('settings')" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Settings
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="user-avatar" id="sidebarAvatar">P</div>
+            <div class="user-info">
+                <div class="name" id="sidebarName">Player</div>
+                <div class="role">Player Account</div>
+            </div>
+        </div>
+        <a class="nav-item" onclick="logout()" href="#" style="margin-top: 8px; color: #f87171;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Log Out
+        </a>
+    </div>
+</aside>
+
+<!-- Main content -->
+<div class="main">
+    <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;">
+            <button class="hamburger" onclick="toggleSidebar()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <div class="topbar-actions">
+            <button class="btn btn-primary btn-sm" onclick="switchTab('events')">
+                <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                Find Events
+            </button>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <!-- ═══ DASHBOARD TAB ═══ -->
+        <div class="tab-content active" id="tab-dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <h3>Upcoming Events</h3>
+                        <div class="value" id="statUpcoming">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon blue">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <h3>Registered</h3>
+                        <div class="value" id="statRegistered">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon amber">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <h3>Sports</h3>
+                        <div class="value" id="statSports">—</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon red">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <h3>Completed</h3>
+                        <div class="value" id="statCompleted">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Upcoming Events</h2>
+                        <button class="btn btn-outline btn-sm" onclick="switchTab('events')">View All</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="event-list" id="dashboardEvents">
+                            <div class="spinner"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="card" style="margin-bottom: 20px;">
+                        <div class="card-header"><h2>Profile</h2></div>
+                        <div class="card-body">
+                            <div class="profile-summary" id="dashboardProfile">
+                                <div class="spinner"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h2>Quick Actions</h2></div>
+                        <div class="card-body">
+                            <div class="quick-actions">
+                                <a class="action-btn" onclick="switchTab('events')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    Find Events
+                                </a>
+                                <a class="action-btn" onclick="switchTab('profile')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    Edit Profile
+                                </a>
+                                <a class="action-btn" onclick="switchTab('registrations')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                    Registrations
+                                </a>
+                                <a class="action-btn" onclick="switchTab('settings')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4"/></svg>
+                                    Settings
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ BROWSE EVENTS TAB ═══ -->
+        <div class="tab-content" id="tab-events">
+            <div class="card" style="margin-bottom:20px;">
+                <div class="card-body" style="padding:16px 24px;">
+                    <div class="filter-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;">
+                        <div>
+                            <label style="display:block;font-size:.78rem;font-weight:600;color:var(--text-muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;">Sport</label>
+                            <select id="filterSport" onchange="filterEvents()" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;font-family:inherit;background:var(--bg);color:var(--text);">
+                                <option value="">All Sports</option>
+                                <option value="Football">Football</option>
+                                <option value="Basketball">Basketball</option>
+                                <option value="Cricket">Cricket</option>
+                                <option value="Badminton">Badminton</option>
+                                <option value="Athletics">Athletics</option>
+                                <option value="Swimming">Swimming</option>
+                                <option value="Volleyball">Volleyball</option>
+                                <option value="Chess">Chess</option>
+                                <option value="Tennis">Tennis</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:.78rem;font-weight:600;color:var(--text-muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;">Date</label>
+                            <input type="date" id="filterDate" onchange="filterEvents()" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;font-family:inherit;background:var(--bg);color:var(--text);">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:.78rem;font-weight:600;color:var(--text-muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;">City</label>
+                            <input type="text" id="filterCity" oninput="filterEvents()" placeholder="e.g. Mumbai" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;font-family:inherit;background:var(--bg);color:var(--text);">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:.78rem;font-weight:600;color:var(--text-muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;">Organizer</label>
+                            <input type="text" id="filterOrganizer" oninput="filterEvents()" placeholder="Organizer name" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;font-family:inherit;background:var(--bg);color:var(--text);">
+                        </div>
+                        <div>
+                            <button onclick="clearFilters()" class="btn btn-outline btn-sm" style="height:36px;white-space:nowrap;">Clear</button>
+                        </div>
+                    </div>
+                    <div id="filterResultCount" style="margin-top:10px;font-size:.82rem;color:var(--text-muted);"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h2>Upcoming Events</h2></div>
+                <div class="card-body">
+                    <div class="event-list" id="allEventsList">
+                        <div class="spinner"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ MY REGISTRATIONS TAB ═══ -->
+        <div class="tab-content" id="tab-registrations">
+            <div class="card">
+                <div class="card-header"><h2>My Registrations</h2></div>
+                <div class="card-body">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Event</th>
+                                    <th>Sport</th>
+                                    <th>Date</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="registrationsBody">
+                                <tr><td colspan="6"><div class="spinner"></div></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ PROFILE TAB ═══ -->
+        <div class="tab-content" id="tab-profile">
+            <div class="card">
+                <div class="card-header"><h2>Edit Profile</h2></div>
+                <div class="card-body">
+                    <form id="profileForm" onsubmit="saveProfile(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" name="full_name" id="pf_name" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Age</label>
+                                <input type="number" name="age" id="pf_age" min="5" max="100">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Location</label>
+                                <input type="text" name="location" id="pf_location" placeholder="City, State">
+                            </div>
+                            <div class="form-group">
+                                <label>Skill Level</label>
+                                <select name="skill_level" id="pf_skill">
+                                    <option value="">Select level</option>
+                                    <option value="beginner">Beginner</option>
+                                    <option value="intermediate">Intermediate</option>
+                                    <option value="advanced">Advanced</option>
+                                    <option value="professional">Professional</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Sports (comma separated)</label>
+                            <input type="text" name="sports" id="pf_sports" placeholder="Cricket, Football, Badminton">
+                        </div>
+                        <div class="form-group">
+                            <label>Availability</label>
+                            <input type="text" name="availability" id="pf_availability" placeholder="Weekends, Evenings">
+                        </div>
+                        <div class="form-group">
+                            <label>Bio</label>
+                            <textarea name="bio" id="pf_bio" placeholder="Tell us about yourself..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Achievements</label>
+                            <textarea name="achievements" id="pf_achievements" placeholder="Your sporting achievements..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Profile Picture</label>
+                            <input type="file" name="profile_picture" id="pf_picture" accept="image/*">
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Save Profile</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ SETTINGS TAB ═══ -->
+        <div class="tab-content" id="tab-settings">
+            <div class="card" style="margin-bottom:20px;">
+                <div class="card-header"><h2>Change Password</h2></div>
+                <div class="card-body">
+                    <form id="passwordForm" onsubmit="changePassword(event)">
+                        <div class="form-group">
+                            <label>Current Password</label>
+                            <input type="password" id="currentPwd" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>New Password</label>
+                                <input type="password" id="newPwd" required minlength="6">
+                            </div>
+                            <div class="form-group">
+                                <label>Confirm New Password</label>
+                                <input type="password" id="confirmPwd" required minlength="6">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Update Password</button>
+                    </form>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h2>Account</h2></div>
+                <div class="card-body" style="display:flex;align-items:center;justify-content:space-between;">
+                    <div>
+                        <p style="font-weight:600;">Logout from all devices</p>
+                        <p style="font-size:.82rem;color:var(--text-muted);">End your current session.</p>
+                    </div>
+                    <button class="btn btn-danger" onclick="logout()">Log Out</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Cancel Confirmation Modal -->
+<div class="modal-overlay" id="cancelConfirmModal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal" style="text-align:center;max-width:400px;">
+        <div style="margin-bottom:18px;">
+            <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#ef4444,#b91c1c);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" style="width:32px;height:32px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <h2 style="margin-bottom:6px;">Cancel Registration?</h2>
+            <p id="cancelConfirmEventName" style="font-size:.95rem;font-weight:600;color:var(--text);margin-bottom:6px;"></p>
+            <p style="font-size:.83rem;color:var(--text-muted);">You can re-register later if spots are still available.</p>
+        </div>
+        <div style="display:flex;gap:10px;">
+            <button class="btn btn-outline" style="flex:1;" onclick="document.getElementById('cancelConfirmModal').classList.remove('open')">Keep it</button>
+            <button class="btn btn-danger" style="flex:1;" id="cancelConfirmBtn">Yes, cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Registration Success Modal -->
+<div class="modal-overlay" id="regSuccessModal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal" style="text-align:center;max-width:420px;">
+        <div style="margin-bottom:18px;">
+            <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#16a34a);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" style="width:32px;height:32px;"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <h2 style="margin-bottom:6px;">You're registered!</h2>
+            <p id="regSuccessEventName" style="font-size:1rem;font-weight:600;color:var(--primary);margin-bottom:4px;"></p>
+            <p id="regSuccessDetails" style="font-size:.85rem;color:var(--text-muted);"></p>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="document.getElementById('regSuccessModal').classList.remove('open')">Done</button>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+    // ── State ──
+    let allEvents = [];
+    let currentUser = null;
+    let playerProfile = null;
+
+    // ── Init ──
+    document.addEventListener('DOMContentLoaded', () => {
+        checkAuth();
+    });
+
+    async function checkAuth() {
+        try {
+            const res = await fetch('/api/user');
+            if (!res.ok) { window.location.href = '/index.html'; return; }
+            currentUser = await res.json();
+            if (currentUser.userType !== 'player') { window.location.href = '/organizer-dashboard.html'; return; }
+            document.getElementById('sidebarName').textContent = currentUser.fullName;
+            document.getElementById('sidebarAvatar').textContent = currentUser.fullName.charAt(0).toUpperCase();
+            loadDashboard();
+        } catch { window.location.href = '/index.html'; }
+    }
+
+    async function loadDashboard() {
+        await Promise.all([loadProfile(), loadEvents(), loadRegistrations()]);
+        updateStats();
+    }
+
+    // ── Profile ──
+    async function loadProfile() {
+        try {
+            const res = await fetch('/api/player-profile');
+            if (!res.ok) return;
+            playerProfile = await res.json();
+            renderDashboardProfile();
+            fillProfileForm();
+        } catch (e) { console.error('Profile load error', e); }
+    }
+
+    function renderDashboardProfile() {
+        const p = playerProfile;
+        const initial = (p.full_name || 'P').charAt(0).toUpperCase();
+        const avatarContent = p.profile_picture
+            ? `<img src="/${p.profile_picture}" alt="Profile">`
+            : initial;
+        document.getElementById('dashboardProfile').innerHTML = `
+            <div class="profile-avatar">${avatarContent}</div>
+            <h3>${p.full_name || 'Player'}</h3>
+            <p class="email">${p.email || ''}</p>
+            <div class="profile-stats">
+                <div class="profile-stat"><div class="num">${p.sports ? p.sports.split(',').length : 0}</div><div class="label">Sports</div></div>
+                <div class="profile-stat"><div class="num">${p.skill_level || '—'}</div><div class="label">Level</div></div>
+                <div class="profile-stat"><div class="num">${p.location || '—'}</div><div class="label">Location</div></div>
+            </div>
+        `;
+    }
+
+    function fillProfileForm() {
+        const p = playerProfile;
+        if (!p) return;
+        document.getElementById('pf_name').value = p.full_name || '';
+        document.getElementById('pf_age').value = p.age || '';
+        document.getElementById('pf_location').value = p.location || '';
+        document.getElementById('pf_skill').value = p.skill_level || '';
+        document.getElementById('pf_sports').value = p.sports || '';
+        document.getElementById('pf_availability').value = p.availability || '';
+        document.getElementById('pf_bio').value = p.bio || '';
+        document.getElementById('pf_achievements').value = p.achievements || '';
+    }
+
+    async function saveProfile(e) {
+        e.preventDefault();
+        const form = document.getElementById('profileForm');
+        const formData = new FormData(form);
+        try {
+            const res = await fetch('/api/player-profile', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.success) {
+                showToast('Profile updated successfully!', 'success');
+                loadProfile();
+            } else { showToast(data.error || 'Update failed', 'error'); }
+        } catch { showToast('Network error', 'error'); }
+    }
+
+    // ── Events ──
+    async function loadEvents() {
+        try {
+            const res = await fetch('/api/events');
+            const data = await res.json();
+            allEvents = data.events || [];
+            renderDashboardEvents();
+            renderAllEvents();
+        } catch (e) { console.error('Events load error', e); }
+    }
+
+    function renderDashboardEvents() {
+        const container = document.getElementById('dashboardEvents');
+        const upcoming = allEvents.slice(0, 4);
+        if (upcoming.length === 0) {
+            container.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><p>No upcoming events found</p></div>';
+            return;
+        }
+        container.innerHTML = upcoming.map(ev => {
+            const d = new Date(ev.event_date);
+            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            return `
+                <div class="event-item" onclick="registerForEvent('${ev._id}')">
+                    <div class="event-date-box">
+                        <span class="day">${d.getDate()}</span>
+                        <span class="month">${months[d.getMonth()]}</span>
+                    </div>
+                    <div class="event-details">
+                        <h4>${ev.event_name}</h4>
+                        <p>${ev.sport || ev.event_type || ''} · ${ev.location || 'TBD'}</p>
+                    </div>
+                    <span class="event-badge badge-upcoming">Register</span>
+                </div>`;
+        }).join('');
+    }
+
+    function renderAllEvents() {
+        const container = document.getElementById('allEventsList');
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+        const sportVal     = (document.getElementById('filterSport')?.value     || '').toLowerCase();
+        const dateVal      = (document.getElementById('filterDate')?.value       || '');
+        const cityVal      = (document.getElementById('filterCity')?.value       || '').toLowerCase().trim();
+        const organizerVal = (document.getElementById('filterOrganizer')?.value  || '').toLowerCase().trim();
+
+        const filtered = allEvents.filter(ev => {
+            if (sportVal && (ev.sport || '').toLowerCase() !== sportVal) return false;
+            if (dateVal) {
+                const startDate = new Date(ev.event_date).toISOString().slice(0, 10);
+                const endDate   = ev.event_end_date ? new Date(ev.event_end_date).toISOString().slice(0, 10) : startDate;
+                if (dateVal < startDate || dateVal > endDate) return false;
+            }
+            if (cityVal && !(ev.location || '').toLowerCase().includes(cityVal)) return false;
+            if (organizerVal && !(ev.organizer_name || '').toLowerCase().includes(organizerVal)) return false;
+            return true;
+        });
+
+        const countEl = document.getElementById('filterResultCount');
+        if (countEl) {
+            const active = [sportVal, dateVal, cityVal, organizerVal].some(v => v);
+            countEl.textContent = active ? `${filtered.length} event${filtered.length !== 1 ? 's' : ''} found` : '';
+        }
+
+        if (filtered.length === 0) {
+            container.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;margin-bottom:12px;opacity:.4;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><p>No events match your filters</p></div>';
+            return;
+        }
+
+        container.innerHTML = filtered.map(ev => {
+            const d = new Date(ev.event_date);
+            const hasEnd = ev.event_end_date && new Date(ev.event_end_date).toISOString().slice(0,10) !== new Date(ev.event_date).toISOString().slice(0,10);
+            const dateRange = hasEnd ? `${months[d.getMonth()]} ${d.getDate()} – ${months[new Date(ev.event_end_date).getMonth()]} ${new Date(ev.event_end_date).getDate()}` : '';
+            const spots = ev.max_participants ? `${ev.max_participants - (ev.current_participants || 0)} spots left` : 'Open';
+            return `
+                <div class="event-item">
+                    <div class="event-date-box">
+                        <span class="day">${d.getDate()}</span>
+                        <span class="month">${months[d.getMonth()]}</span>
+                    </div>
+                    <div class="event-details">
+                        <h4>${ev.event_name}</h4>
+                        <p>${ev.sport || ''} · ${ev.location || 'TBD'} · ${spots}${dateRange ? ' · <strong>' + dateRange + '</strong>' : ''}</p>
+                        ${ev.organizer_name ? `<p style="margin-top:2px;font-size:.78rem;color:var(--text-muted);">by ${ev.organizer_name}</p>` : ''}
+                        ${ev.description ? `<p style="margin-top:2px;font-size:.78rem;color:var(--text-muted);">${ev.description.substring(0, 100)}${ev.description.length > 100 ? '...' : ''}</p>` : ''}
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();registerForEvent('${ev._id}')">Register</button>
+                </div>`;
+        }).join('');
+    }
+
+    function filterEvents() { renderAllEvents(); }
+
+    function clearFilters() {
+        document.getElementById('filterSport').value     = '';
+        document.getElementById('filterDate').value      = '';
+        document.getElementById('filterCity').value      = '';
+        document.getElementById('filterOrganizer').value = '';
+        renderAllEvents();
+    }
+
+    async function registerForEvent(eventId) {
+        try {
+            const res = await fetch(`/api/events/${eventId}/register`, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                const ev = allEvents.find(e => e._id === eventId);
+                if (ev) {
+                    document.getElementById('regSuccessEventName').textContent = ev.event_name;
+                    const parts = [ev.sport, ev.location, ev.event_date ? new Date(ev.event_date).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) : null].filter(Boolean);
+                    document.getElementById('regSuccessDetails').textContent = parts.join(' · ');
+                }
+                document.getElementById('regSuccessModal').classList.add('open');
+                loadRegistrations();
+                loadEvents();
+            } else { showToast(data.error || 'Registration failed', 'error'); }
+        } catch { showToast('Network error', 'error'); }
+    }
+
+    // ── Registrations ──
+    let registrations = [];
+    async function loadRegistrations() {
+        try {
+            const res = await fetch('/api/player/registrations');
+            const data = await res.json();
+            registrations = data.registrations || [];
+            renderRegistrations();
+        } catch (e) { console.error('Registrations load error', e); }
+    }
+
+    function renderRegistrations() {
+        const tbody = document.getElementById('registrationsBody');
+        if (registrations.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><p>No registrations yet. Browse events to get started!</p></div></td></tr>';
+            return;
+        }
+        tbody.innerHTML = registrations.map(r => {
+            const d = new Date(r.event_date);
+            const statusClass = r.status === 'upcoming' ? 'badge-upcoming' : r.status === 'completed' ? 'badge-completed' : 'badge-registered';
+            return `
+                <tr>
+                    <td><strong>${r.event_name}</strong></td>
+                    <td>${r.sport || r.event_type || '—'}</td>
+                    <td>${d.toLocaleDateString()}</td>
+                    <td>${r.location || '—'}</td>
+                    <td><span class="event-badge ${statusClass}">${r.registration_status || r.status || 'Registered'}</span></td>
+                    <td><button class="btn btn-danger btn-sm" onclick="promptCancelRegistration('${r._id}', '${(r.event_name||'').replace(/'/g,'')}')">Cancel</button></td>
+                </tr>`;
+        }).join('');
+    }
+
+    function promptCancelRegistration(eventId, eventName) {
+        document.getElementById('cancelConfirmEventName').textContent = eventName;
+        const modal = document.getElementById('cancelConfirmModal');
+        modal.classList.add('open');
+        const btn = document.getElementById('cancelConfirmBtn');
+        btn.onclick = async () => {
+            modal.classList.remove('open');
+            await cancelRegistration(eventId);
+        };
+    }
+
+    async function cancelRegistration(eventId) {
+        try {
+            const res = await fetch(`/api/events/${eventId}/register`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.success) {
+                showToast('Registration cancelled', 'success');
+                loadRegistrations();
+                loadEvents();
+            } else { showToast(data.error || 'Failed to cancel', 'error'); }
+        } catch { showToast('Network error', 'error'); }
+    }
+
+    // ── Stats ──
+    function updateStats() {
+        document.getElementById('statUpcoming').textContent = allEvents.length;
+        document.getElementById('statRegistered').textContent = registrations.length;
+        const completedCount = registrations.filter(r => r.status === 'completed').length;
+        document.getElementById('statCompleted').textContent = completedCount;
+        if (playerProfile && playerProfile.sports) {
+            document.getElementById('statSports').textContent = playerProfile.sports.split(',').length;
+        }
+    }
+
+    // ── Password ──
+    async function changePassword(e) {
+        e.preventDefault();
+        const current = document.getElementById('currentPwd').value;
+        const newPwd = document.getElementById('newPwd').value;
+        const confirm = document.getElementById('confirmPwd').value;
+        if (newPwd !== confirm) { showToast('Passwords do not match', 'error'); return; }
+        try {
+            const res = await fetch('/api/change-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ current_password: current, new_password: newPwd })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('Password updated!', 'success');
+                document.getElementById('passwordForm').reset();
+            } else { showToast(data.error || 'Failed', 'error'); }
+        } catch { showToast('Network error', 'error'); }
+    }
+
+    // ── Logout ──
+    async function logout() {
+        try {
+            await fetch('/api/logout', { method: 'POST' });
+        } catch {}
+        window.location.href = '/index.html';
+    }
+
+    // ── Tab switching ──
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('tab-' + tab)?.classList.add('active');
+
+        const titles = { dashboard: 'Dashboard', events: 'Browse Events', registrations: 'My Registrations', profile: 'My Profile', settings: 'Settings' };
+        document.getElementById('pageTitle').textContent = titles[tab] || 'Dashboard';
+
+        const navItems = document.querySelectorAll('.sidebar-nav .nav-item');
+        const tabOrder = ['dashboard', 'events', 'registrations', 'profile', 'settings'];
+        const idx = tabOrder.indexOf(tab);
+        if (idx >= 0 && navItems[idx]) navItems[idx].classList.add('active');
+
+        closeSidebar();
+    }
+
+    // ── Sidebar ──
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('sidebarOverlay').classList.toggle('open');
+    }
+    function closeSidebar() {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebarOverlay').classList.remove('open');
+    }
+
+    // ── Toast ──
+    function showToast(msg, type = 'success') {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = `toast show ${type}`;
+        setTimeout(() => t.classList.remove('show'), 3000);
+    }
+</script>
+</body>
+</html>

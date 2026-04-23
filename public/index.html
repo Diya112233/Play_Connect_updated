@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlayConnect — Where Players Meet Opportunities</title>
+    <meta name="description" content="PlayConnect brings athletes and event organizers together. Find events, join competitions, and level up your game.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #16a34a;
+            --primary-dark: #15803d;
+            --accent: #0d9488;
+            --bg: #ffffff;
+            --bg-muted: #f8fafb;
+            --text: #1a2332;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --gradient: linear-gradient(135deg, #16a34a, #0d9488);
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 24px -4px rgba(0,0,0,0.1);
+            --shadow-green: 0 8px 32px -4px rgba(22,163,74,0.25);
+            --radius: 12px;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: var(--text);
+            background: var(--bg);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+        img { max-width: 100%; display: block; }
+
+        /* ── Navbar ── */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            transition: box-shadow 0.3s;
+        }
+        .navbar.scrolled { box-shadow: var(--shadow-sm); }
+        .nav-container {
+            max-width: 1200px; margin: 0 auto;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 24px; height: 64px;
+        }
+        .nav-logo {
+            display: flex; align-items: center; gap: 8px;
+            font-weight: 800; font-size: 1.25rem;
+        }
+        .nav-logo i { color: var(--primary); font-size: 1.3rem; }
+        .nav-logo span {
+            background: var(--gradient); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .nav-links { display: flex; gap: 32px; }
+        .nav-links a {
+            font-size: 0.9rem; font-weight: 500; color: var(--text-muted);
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: var(--text); }
+        .nav-actions { display: flex; gap: 12px; align-items: center; }
+        .hamburger {
+            display: none; background: none; border: none; font-size: 1.4rem;
+            cursor: pointer; color: var(--text);
+        }
+        .mobile-menu {
+            display: none; position: absolute; top: 64px; left: 0; right: 0;
+            background: rgba(255,255,255,0.95); backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border); padding: 16px 24px;
+        }
+        .mobile-menu.active { display: block; }
+        .mobile-menu a {
+            display: block; padding: 12px 0; font-weight: 500;
+            color: var(--text-muted); border-bottom: 1px solid var(--border);
+        }
+        .mobile-menu .nav-actions { margin-top: 16px; }
+
+        /* ── Buttons ── */
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 24px; border-radius: 8px; font-weight: 600;
+            font-size: 0.9rem; border: none; cursor: pointer;
+            transition: all 0.25s ease; font-family: inherit;
+        }
+        .btn-primary {
+            background: var(--gradient); color: #fff;
+            box-shadow: var(--shadow-green);
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-outline {
+            background: transparent; color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        .btn-outline:hover { background: var(--primary); color: #fff; }
+        .btn-outline-light {
+            background: transparent; color: #fff;
+            border: 2px solid rgba(255,255,255,0.4);
+        }
+        .btn-outline-light:hover { background: rgba(255,255,255,0.15); }
+        .btn-ghost {
+            background: transparent; color: var(--text-muted);
+        }
+        .btn-ghost:hover { background: var(--bg-muted); color: var(--text); }
+        .btn-lg { padding: 14px 32px; font-size: 1rem; border-radius: 10px; }
+        .btn-sm { padding: 8px 16px; font-size: 0.85rem; }
+        .btn-white { background: #fff; color: var(--primary); }
+        .btn-white:hover { background: #f0fdf4; transform: translateY(-1px); }
+
+        /* ── Hero ── */
+        .hero {
+            position: relative; min-height: 100vh;
+            display: flex; align-items: center; overflow: hidden;
+        }
+        .hero-bg {
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, #0f172a 0%, #064e3b 50%, #1a2332 100%);
+        }
+        .hero-bg::after {
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(ellipse at 70% 50%, rgba(22,163,74,0.15), transparent 70%);
+        }
+        .hero-container {
+            position: relative; max-width: 1200px; margin: 0 auto;
+            padding: 120px 24px 80px; width: 100%;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center;
+        }
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(22,163,74,0.2); color: #4ade80;
+            padding: 6px 16px; border-radius: 100px; font-size: 0.85rem;
+            font-weight: 600; margin-bottom: 20px;
+            animation: fadeUp 0.6s ease-out;
+        }
+        .hero h1 {
+            font-size: 3.5rem; font-weight: 900; line-height: 1.1;
+            color: #fff; margin-bottom: 20px;
+            animation: fadeUp 0.6s ease-out 0.1s both;
+        }
+        .hero h1 .highlight {
+            background: var(--gradient); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-desc {
+            font-size: 1.15rem; color: rgba(255,255,255,0.7);
+            max-width: 480px; margin-bottom: 32px;
+            animation: fadeUp 0.6s ease-out 0.2s both;
+        }
+        .hero-actions {
+            display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 40px;
+            animation: fadeUp 0.6s ease-out 0.3s both;
+        }
+        .hero-stats {
+            display: flex; gap: 32px;
+            animation: fadeUp 0.6s ease-out 0.4s both;
+        }
+        .hero-stat {
+            display: flex; align-items: center; gap: 8px;
+            color: rgba(255,255,255,0.6); font-size: 0.9rem; font-weight: 500;
+        }
+        .hero-stat i { color: var(--primary); }
+        .hero-visual {
+            display: flex; justify-content: center; align-items: center;
+            animation: fadeUp 0.8s ease-out 0.3s both;
+        }
+        .hero-card-stack { position: relative; width: 100%; max-width: 420px; }
+        .floating-card {
+            background: rgba(255,255,255,0.08); backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.12); border-radius: 16px;
+            padding: 24px; color: #fff;
+        }
+        .floating-card-1 {
+            transform: rotate(-3deg);
+            animation: float 4s ease-in-out infinite;
+        }
+        .floating-card-2 {
+            position: absolute; top: 40%; right: -20px;
+            transform: rotate(2deg); width: 85%;
+            animation: float 4s ease-in-out 1s infinite;
+        }
+        .floating-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+        .floating-card p { font-size: 0.85rem; color: rgba(255,255,255,0.6); }
+        .floating-card .card-tag {
+            display: inline-block; background: rgba(22,163,74,0.3);
+            color: #4ade80; padding: 4px 10px; border-radius: 6px;
+            font-size: 0.75rem; font-weight: 600; margin-top: 8px;
+        }
+        .floating-card .card-meta {
+            display: flex; gap: 16px; margin-top: 12px; font-size: 0.8rem;
+            color: rgba(255,255,255,0.5);
+        }
+
+        /* ── Section Base ── */
+        .section {
+            padding: 100px 24px;
+        }
+        .section-muted { background: var(--bg-muted); }
+        .section-dark {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: #fff;
+        }
+        .section-header {
+            text-align: center; max-width: 600px; margin: 0 auto 64px;
+        }
+        .section-label {
+            display: inline-block; font-size: 0.85rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            color: var(--primary); margin-bottom: 12px;
+        }
+        .section-header h2 {
+            font-size: 2.5rem; font-weight: 800; margin-bottom: 16px;
+        }
+        .section-header p {
+            font-size: 1.1rem; color: var(--text-muted);
+        }
+        .section-dark .section-header p { color: rgba(255,255,255,0.6); }
+
+        /* ── Features Grid ── */
+        .features-grid {
+            max-width: 1200px; margin: 0 auto;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px;
+        }
+        .feature-card {
+            background: var(--bg); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 32px;
+            transition: all 0.3s ease;
+        }
+        .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+            border-color: transparent;
+        }
+        .feature-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            background: linear-gradient(135deg, rgba(22,163,74,0.1), rgba(13,148,136,0.1));
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 20px; font-size: 1.2rem; color: var(--primary);
+        }
+        .feature-card h3 {
+            font-size: 1.15rem; font-weight: 700; margin-bottom: 10px;
+        }
+        .feature-card p { color: var(--text-muted); font-size: 0.95rem; }
+
+        /* ── How It Works ── */
+        .steps {
+            max-width: 900px; margin: 0 auto;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px;
+            position: relative;
+        }
+        .steps::before {
+            content: ''; position: absolute;
+            top: 36px; left: 15%; right: 15%; height: 2px;
+            background: var(--gradient); opacity: 0.3;
+        }
+        .step { text-align: center; position: relative; }
+        .step-number {
+            width: 72px; height: 72px; border-radius: 50%;
+            background: var(--gradient); color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; font-weight: 800; margin: 0 auto 20px;
+            box-shadow: var(--shadow-green);
+        }
+        .step h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: 8px; }
+        .step p { color: var(--text-muted); font-size: 0.9rem; }
+
+        /* ── Sports Showcase ── */
+        .sports-grid {
+            max-width: 1200px; margin: 0 auto;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+        }
+        .sport-card {
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: var(--radius); padding: 32px 24px;
+            text-align: center; transition: all 0.3s;
+        }
+        .sport-card:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateY(-4px);
+            border-color: rgba(22,163,74,0.4);
+        }
+        .sport-card i {
+            font-size: 2.5rem; margin-bottom: 16px;
+            background: var(--gradient); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .sport-card h3 { font-size: 1rem; font-weight: 600; }
+        .sport-card p {
+            font-size: 0.8rem; color: rgba(255,255,255,0.5); margin-top: 4px;
+        }
+
+        /* ── CTA ── */
+        .cta {
+            text-align: center; padding: 100px 24px;
+            background: var(--gradient); color: #fff;
+        }
+        .cta h2 { font-size: 2.5rem; font-weight: 800; margin-bottom: 16px; }
+        .cta p {
+            font-size: 1.15rem; opacity: 0.85; max-width: 500px;
+            margin: 0 auto 32px;
+        }
+        .cta-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+        /* ── Footer ── */
+        .footer {
+            background: #0f172a; color: rgba(255,255,255,0.6);
+            padding: 64px 24px 32px;
+        }
+        .footer-container {
+            max-width: 1200px; margin: 0 auto;
+            display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 48px;
+        }
+        .footer-brand .nav-logo { margin-bottom: 16px; }
+        .footer-brand p { font-size: 0.9rem; max-width: 280px; }
+        .footer h4 {
+            font-size: 0.85rem; font-weight: 700; color: #fff;
+            text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px;
+        }
+        .footer ul li { margin-bottom: 10px; }
+        .footer ul a { font-size: 0.9rem; transition: color 0.2s; }
+        .footer ul a:hover { color: #fff; }
+        .footer-bottom {
+            max-width: 1200px; margin: 40px auto 0;
+            padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.08);
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.85rem;
+        }
+        .footer-socials { display: flex; gap: 16px; }
+        .footer-socials a { font-size: 1.1rem; transition: color 0.2s; }
+        .footer-socials a:hover { color: var(--primary); }
+
+        /* ── Auth Modal ── */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; z-index: 200;
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+            align-items: center; justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: #fff; border-radius: 16px; padding: 40px;
+            width: 100%; max-width: 440px; position: relative;
+            box-shadow: 0 24px 64px -16px rgba(0,0,0,0.2);
+        }
+        .modal-close {
+            position: absolute; top: 16px; right: 16px;
+            background: none; border: none; font-size: 1.2rem;
+            cursor: pointer; color: var(--text-muted);
+        }
+        .modal h2 {
+            font-size: 1.5rem; font-weight: 800; margin-bottom: 8px;
+        }
+        .modal .subtitle {
+            color: var(--text-muted); font-size: 0.95rem; margin-bottom: 24px;
+        }
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block; font-size: 0.85rem; font-weight: 600;
+            margin-bottom: 6px; color: var(--text);
+        }
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px 14px; border: 1.5px solid var(--border);
+            border-radius: 8px; font-size: 0.95rem; font-family: inherit;
+            transition: border-color 0.2s; background: #fff;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none; border-color: var(--primary);
+        }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-submit { width: 100%; margin-top: 8px; }
+        .form-toggle {
+            text-align: center; margin-top: 20px; font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .form-toggle a {
+            color: var(--primary); font-weight: 600; cursor: pointer;
+        }
+        .form-toggle a:hover { text-decoration: underline; }
+        .alert {
+            padding: 10px 16px; border-radius: 8px; font-size: 0.85rem;
+            margin-bottom: 16px; display: none;
+        }
+        .alert-error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .alert-success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+        .alert.show { display: block; }
+
+        /* ── Animations ── */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(-3deg); }
+            50% { transform: translateY(-12px) rotate(-3deg); }
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 1024px) {
+            .hero-container { grid-template-columns: 1fr; }
+            .hero-visual { display: none; }
+            .features-grid { grid-template-columns: repeat(2, 1fr); }
+            .sports-grid { grid-template-columns: repeat(3, 1fr); }
+            .footer-container { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 768px) {
+            .nav-links, .nav-actions { display: none; }
+            .hamburger { display: block; }
+            .hero h1 { font-size: 2.5rem; }
+            .section-header h2 { font-size: 2rem; }
+            .features-grid { grid-template-columns: 1fr; }
+            .steps { grid-template-columns: 1fr; gap: 32px; }
+            .steps::before { display: none; }
+            .sports-grid { grid-template-columns: repeat(2, 1fr); }
+            .cta h2 { font-size: 2rem; }
+            .footer-container { grid-template-columns: 1fr; gap: 32px; }
+            .footer-bottom { flex-direction: column; gap: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-logo">
+                <i class="fas fa-bolt"></i>
+                <span>PlayConnect</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="#features">Features</a></li>
+                <li><a href="#how-it-works">How It Works</a></li>
+                <li><a href="#sports">Sports</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="btn btn-ghost btn-sm" onclick="openModal('login')">Log In</button>
+                <button class="btn btn-primary btn-sm" onclick="openModal('signup')">Sign Up Free</button>
+            </div>
+            <button class="hamburger" onclick="toggleMobile()">
+                <i class="fas fa-bars" id="hamburger-icon"></i>
+            </button>
+        </div>
+        <div class="mobile-menu" id="mobile-menu">
+            <a href="#features" onclick="closeMobile()">Features</a>
+            <a href="#how-it-works" onclick="closeMobile()">How It Works</a>
+            <a href="#sports" onclick="closeMobile()">Sports</a>
+            <div class="nav-actions">
+                <button class="btn btn-ghost btn-sm" onclick="openModal('login'); closeMobile();">Log In</button>
+                <button class="btn btn-primary btn-sm" onclick="openModal('signup'); closeMobile();">Sign Up Free</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-container">
+            <div>
+                <div class="hero-badge"><i class="fas fa-bolt"></i> Connect. Compete. Conquer.</div>
+                <h1>Where Players Meet <span class="highlight">Opportunities</span></h1>
+                <p class="hero-desc">PlayConnect brings athletes and event organizers together. Find events, join competitions, and level up your game — all in one place.</p>
+                <div class="hero-actions">
+                    <button class="btn btn-primary btn-lg" onclick="openModal('signup')">Join as Player <i class="fas fa-arrow-right"></i></button>
+                    <button class="btn btn-outline-light btn-lg" onclick="openModal('signup')">Organize Events</button>
+                </div>
+                <div class="hero-stats">
+                    <div class="hero-stat"><i class="fas fa-users"></i> 500+ Players</div>
+                    <div class="hero-stat"><i class="fas fa-calendar"></i> 120+ Events</div>
+                    <div class="hero-stat"><i class="fas fa-trophy"></i> 50+ Sports</div>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="hero-card-stack">
+                    <div class="floating-card floating-card-1">
+                        <h3>⚽ Inter-City Football Cup</h3>
+                        <p>Open tournament for all skill levels</p>
+                        <div class="card-meta"><span><i class="fas fa-map-marker-alt"></i> Mumbai</span><span><i class="fas fa-calendar"></i> May 15</span></div>
+                        <span class="card-tag">Registration Open</span>
+                    </div>
+                    <div class="floating-card floating-card-2">
+                        <h3>🏀 3v3 Basketball League</h3>
+                        <p>Weekly matches, great prizes</p>
+                        <div class="card-meta"><span><i class="fas fa-map-marker-alt"></i> Delhi</span><span><i class="fas fa-users"></i> 24/32</span></div>
+                        <span class="card-tag">Filling Fast</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section section-muted" id="features">
+        <div class="section-header">
+            <span class="section-label">Features</span>
+            <h2>Everything You Need to Play</h2>
+            <p>Whether you're a player looking for events or an organizer building a community, we've got you covered.</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-search"></i></div>
+                <h3>Discover Events</h3>
+                <p>Browse upcoming sports events near you, filtered by sport, date, and skill level.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-user-check"></i></div>
+                <h3>One-Click Registration</h3>
+                <p>Register for events instantly. Track your registrations and never miss a match.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-bullhorn"></i></div>
+                <h3>Organize & Manage</h3>
+                <p>Post events, manage participants, and grow your sports community effortlessly.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-id-card"></i></div>
+                <h3>Player Profiles</h3>
+                <p>Showcase your skills, achievements, and availability. Let organizers find you.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+                <h3>Secure & Private</h3>
+                <p>Your data is encrypted and secure. Control what others can see on your profile.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
+                <h3>Track Progress</h3>
+                <p>Monitor your participation history, stats, and growth over time.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="section" id="how-it-works">
+        <div class="section-header">
+            <span class="section-label">How It Works</span>
+            <h2>Get Started in 3 Steps</h2>
+            <p>Join the community in minutes and start playing today.</p>
+        </div>
+        <div class="steps">
+            <div class="step">
+                <div class="step-number">1</div>
+                <h3>Create Your Account</h3>
+                <p>Sign up as a player or organizer. Set up your profile with your sports and skill level.</p>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <h3>Discover or Create</h3>
+                <p>Browse events near you or post your own tournament, league, or pickup game.</p>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <h3>Play & Connect</h3>
+                <p>Register, show up, and enjoy the game. Build your network and keep playing.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sports -->
+    <section class="section section-dark" id="sports">
+        <div class="section-header">
+            <span class="section-label" style="color: #4ade80;">Sports</span>
+            <h2>Play Any Sport You Love</h2>
+            <p>From popular team sports to individual competitions, find your game.</p>
+        </div>
+        <div class="sports-grid">
+            <div class="sport-card"><i class="fas fa-futbol"></i><h3>Football</h3><p>45+ events</p></div>
+            <div class="sport-card"><i class="fas fa-basketball-ball"></i><h3>Basketball</h3><p>30+ events</p></div>
+            <div class="sport-card"><i class="fas fa-table-tennis"></i><h3>Badminton</h3><p>25+ events</p></div>
+            <div class="sport-card"><i class="fas fa-baseball-ball"></i><h3>Cricket</h3><p>40+ events</p></div>
+            <div class="sport-card"><i class="fas fa-running"></i><h3>Athletics</h3><p>20+ events</p></div>
+            <div class="sport-card"><i class="fas fa-swimmer"></i><h3>Swimming</h3><p>15+ events</p></div>
+            <div class="sport-card"><i class="fas fa-volleyball-ball"></i><h3>Volleyball</h3><p>18+ events</p></div>
+            <div class="sport-card"><i class="fas fa-chess"></i><h3>Chess</h3><p>12+ events</p></div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta">
+        <h2>Ready to Play?</h2>
+        <p>Join thousands of athletes already connecting and competing on PlayConnect.</p>
+        <div class="cta-actions">
+            <button class="btn btn-white btn-lg" onclick="openModal('signup')">Get Started Free <i class="fas fa-arrow-right"></i></button>
+            <button class="btn btn-outline-light btn-lg" onclick="openModal('login')">I Have an Account</button>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-brand">
+                <div class="nav-logo"><i class="fas fa-bolt" style="color:#16a34a;"></i><span style="background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">PlayConnect</span></div>
+                <p>Connecting athletes and organizers to build a thriving sports community.</p>
+            </div>
+            <div>
+                <h4>Platform</h4>
+                <ul>
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#how-it-works">How It Works</a></li>
+                    <li><a href="#sports">Sports</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>For You</h4>
+                <ul>
+                    <li><a href="#" onclick="openModal('signup')">Join as Player</a></li>
+                    <li><a href="#" onclick="openModal('signup')">Become Organizer</a></li>
+                    <li><a href="#">Help Center</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Legal</h4>
+                <ul>
+                    <li><a href="#">Privacy Policy</a></li>
+                    <li><a href="#">Terms of Service</a></li>
+                    <li><a href="#">Contact Us</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; 2025 PlayConnect. All rights reserved.</span>
+            <div class="footer-socials">
+                <a href="#"><i class="fab fa-twitter"></i></a>
+                <a href="#"><i class="fab fa-instagram"></i></a>
+                <a href="#"><i class="fab fa-linkedin"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="login-modal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal('login')">&times;</button>
+            <h2>Welcome Back</h2>
+            <p class="subtitle">Log in to your PlayConnect account</p>
+            <div class="alert alert-error" id="login-error"></div>
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" name="email" placeholder="you@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" name="password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg form-submit">Log In</button>
+            </form>
+            <div class="form-toggle">
+                Don't have an account? <a onclick="switchModal('login','signup')">Sign Up</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signup Modal -->
+    <div class="modal-overlay" id="signup-modal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal('signup')">&times;</button>
+           <center><h2>Create Account</h2></center> 
+            <p class="subtitle">Join PlayConnect as a player or organizer</p>
+            <div class="alert alert-error" id="signup-error"></div>
+            <div class="alert alert-success" id="signup-success"></div>
+            <form id="signup-form" onsubmit="handleSignup(event)">
+                <div class="form-group">
+                    <label for="signup-type">I am a</label>
+                    <select id="signup-type" name="user_type" required>
+                        <option value="player">Player</option>
+                        <option value="organizer">Event Organizer</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="signup-name">Full Name</label>
+                    <input type="text" id="signup-name" name="full_name" placeholder="John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="signup-email">Email</label>
+                    <input type="email" id="signup-email" name="email" placeholder="you@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="signup-phone">Phone</label>
+                    <input type="tel" id="signup-phone" name="phone" placeholder="+91 98765 43210">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="signup-password">Password</label>
+                        <input type="password" id="signup-password" name="password" placeholder="••••••••" required minlength="6">
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-confirm">Confirm</label>
+                        <input type="password" id="signup-confirm" name="confirm_password" placeholder="••••••••" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg form-submit">Create Account</button>
+            </form>
+            <div class="form-toggle">
+                Already have an account? <a onclick="switchModal('signup','login')">Log In</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Navbar scroll effect
+        window.addEventListener('scroll', () => {
+            document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 10);
+        });
+
+        // Mobile menu
+        function toggleMobile() {
+            const menu = document.getElementById('mobile-menu');
+            const icon = document.getElementById('hamburger-icon');
+            menu.classList.toggle('active');
+            icon.className = menu.classList.contains('active') ? 'fas fa-times' : 'fas fa-bars';
+        }
+        function closeMobile() {
+            document.getElementById('mobile-menu').classList.remove('active');
+            document.getElementById('hamburger-icon').className = 'fas fa-bars';
+        }
+
+        // Modals
+        function openModal(type) {
+            document.getElementById(type + '-modal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeModal(type) {
+            document.getElementById(type + '-modal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        function switchModal(from, to) {
+            closeModal(from);
+            setTimeout(() => openModal(to), 200);
+        }
+
+        // Close modal on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    overlay.classList.remove('active');
+                    document.body.style.overflow = '';
+                }
+            });
+        });
+
+        // Show alert
+        function showAlert(id, msg) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 5000);
+        }
+
+        // Login
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    window.location.href = data.redirect;
+                } else {
+                    showAlert('login-error', data.error || 'Login failed');
+                }
+            } catch (err) {
+                showAlert('login-error', 'Network error. Please try again.');
+            }
+        }
+
+        // Signup
+        async function handleSignup(e) {
+            e.preventDefault();
+            const form = document.getElementById('signup-form');
+            const formData = new FormData(form);
+            const body = Object.fromEntries(formData.entries());
+
+            if (body.password !== body.confirm_password) {
+                showAlert('signup-error', 'Passwords do not match');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    window.location.href = data.redirect;
+                } else {
+                    showAlert('signup-error', data.error || 'Signup failed');
+                }
+            } catch (err) {
+                showAlert('signup-error', 'Network error. Please try again.');
+            }
+        }
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+    </script>
+</body>
+</html>
